@@ -1,0 +1,1673 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Multi-Agent Roundtable</title>
+<style>
+  :root {
+    --grad-start: #667eea;
+    --grad-end: #764ba2;
+    --card-bg: #ffffff;
+    --text-main: #333333;
+    --text-dim: #6b7280;
+    --text-light: #9ca3af;
+    --border: #e5e7eb;
+    --radius: 12px;
+    --shadow: 0 4px 6px rgba(0,0,0,0.1);
+    --shadow-lg: 0 8px 20px rgba(0,0,0,0.12);
+    --accent-1: #10a37f; /* 模型1 */
+    --accent-2: #4f6ef7; /* 模型2 */
+    --accent-3: #f97316; /* 模型3 */
+    --accent-4: #8b5cf6; /* 模型4 */
+    --ok: #28a745;
+    --warn: #ffc107;
+    --danger: #dc3545;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: linear-gradient(135deg, var(--grad-start) 0%, var(--grad-end) 100%);
+    min-height: 100vh;
+    padding: 24px 20px 60px;
+    color: var(--text-main);
+  }
+
+  .wrap {
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+
+  header {
+    text-align: center;
+    color: white;
+    margin-bottom: 26px;
+  }
+  header h1 {
+    font-size: 2.2em;
+    margin: 0 0 8px;
+    text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+  }
+  header p {
+    font-size: 1em;
+    opacity: 0.92;
+    margin: 0;
+  }
+
+  .lang-row { margin-top: 12px; font-size: 13px; }
+  .lang-row select {
+    padding: 5px 10px; border-radius: 16px; border: none; font-size: 12.5px; font-family: inherit;
+    background: rgba(255,255,255,0.95); color: var(--text-main); cursor: pointer;
+  }
+  .token-row {
+    margin-top: 14px;
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+  }
+  .token-row input {
+    width: 260px;
+    padding: 7px 12px;
+    border-radius: 20px;
+    border: none;
+    font-size: 12.5px;
+    font-family: inherit;
+  }
+  .token-row input:focus { outline: 2px solid rgba(255,255,255,0.5); }
+  button.small {
+    padding: 7px 16px;
+    font-size: 12.5px;
+    border-radius: 20px;
+  }
+
+  /* 模型勾选 */
+  .model-select-row {
+    margin-top: 14px;
+  }
+  .model-select-label {
+    font-size: 12.5px;
+    color: var(--text-dim);
+    margin-right: 8px;
+  }
+  #model-select-list {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .model-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 14px;
+    border-radius: 20px;
+    border: 1.5px solid var(--border);
+    background: #fafafa;
+    color: var(--text-dim);
+    font-size: 12.5px;
+    cursor: pointer;
+    user-select: none;
+    transition: all 0.15s;
+  }
+  .model-toggle .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: currentColor;
+    opacity: 0.4;
+  }
+  .model-toggle.selected {
+    border-color: transparent;
+    color: white;
+  }
+  .model-toggle.selected .dot { opacity: 1; }
+
+  /* 裁判选择 */
+  .judge-select-row {
+    margin-top: 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  #judge-select {
+    padding: 6px 12px;
+    border-radius: 8px;
+    border: 1.5px solid var(--border);
+    font-size: 12.5px;
+    font-family: inherit;
+    color: var(--text-main);
+    background: #fafafa;
+  }
+  #judge-hint {
+    font-size: 12px;
+  }
+  #judge-hint.warn { color: #b45309; }
+  #judge-hint.ok { color: var(--ok); }
+
+  /* 卡片通用样式 */
+  .card {
+    background: var(--card-bg);
+    border-radius: var(--radius);
+    padding: 22px 24px;
+    margin-bottom: 20px;
+    box-shadow: var(--shadow);
+  }
+
+  /* 提问区 */
+  .ask-box textarea {
+    width: 100%;
+    padding: 14px;
+    border: 2px solid var(--border);
+    border-radius: 8px;
+    font-size: 1em;
+    font-family: inherit;
+    resize: vertical;
+    min-height: 70px;
+    transition: border-color 0.2s;
+  }
+  .ask-box textarea:focus { outline: none; border-color: var(--grad-start); }
+
+  .ask-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 14px;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .settings {
+    display: flex;
+    gap: 14px;
+    font-size: 12.5px;
+    color: var(--text-dim);
+    flex-wrap: wrap;
+  }
+  .settings label { display: flex; align-items: center; gap: 6px; }
+  .settings input {
+    width: 44px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 4px 6px;
+    font-family: inherit;
+  }
+
+  button {
+    font-family: inherit;
+    font-weight: 500;
+    font-size: 14px;
+    border: none;
+    border-radius: 8px;
+    padding: 11px 22px;
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  button:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 4px 10px rgba(0,0,0,0.18); }
+  button:active { transform: translateY(0); }
+  button:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+
+  button.primary {
+    background: linear-gradient(135deg, var(--grad-start) 0%, var(--grad-end) 100%);
+    color: white;
+  }
+  button.secondary {
+    background: #f0f0f0;
+    color: #555;
+  }
+
+  /* 讨论区域 */
+  .round-title {
+    color: white;
+    font-size: 1.15em;
+    margin: 26px 0 14px;
+    text-shadow: 1px 1px 2px rgba(0,0,0,0.2);
+  }
+
+  .panels {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 16px;
+    margin-bottom: 14px;
+  }
+
+  .panel {
+    background: var(--card-bg);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    box-shadow: var(--shadow);
+    border-top: 4px solid var(--accent-1);
+  }
+  .panel .model-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .panel .avatar {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-weight: bold;
+    font-size: 13px;
+    flex-shrink: 0;
+  }
+  .panel .model-name {
+    font-weight: 600;
+    font-size: 14px;
+  }
+  .panel .content {
+    font-size: 14px;
+    line-height: 1.65;
+    white-space: pre-wrap;
+    color: #444;
+    max-height: 360px;
+    overflow-y: auto;
+  }
+
+  /* 分歧度 */
+  .divergence-card {
+    background: rgba(255,255,255,0.95);
+    border-radius: var(--radius);
+    padding: 14px 20px;
+    box-shadow: var(--shadow);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 13px;
+    color: var(--text-dim);
+    margin-bottom: 8px;
+  }
+  .gauge {
+    flex-shrink: 0;
+    width: 160px;
+    height: 8px;
+    background: #eee;
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .gauge-fill {
+    height: 100%;
+    border-radius: 4px;
+    transition: width 0.3s;
+  }
+
+  /* 人工介入 */
+  .human-panel {
+    background: #fff3cd;
+    border: 2px solid var(--warn);
+    border-radius: var(--radius);
+    padding: 22px 24px;
+    margin: 18px 0;
+    box-shadow: var(--shadow);
+  }
+  .human-panel .flag {
+    color: #856404;
+    font-weight: 600;
+    margin-bottom: 12px;
+  }
+  .human-panel textarea {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #e2c975;
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 14px;
+    min-height: 60px;
+    resize: vertical;
+  }
+  .human-panel .btn-row {
+    margin-top: 12px;
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  /* 最终结论 */
+  .final {
+    background: var(--card-bg);
+    border-radius: var(--radius);
+    padding: 28px 26px;
+    box-shadow: var(--shadow-lg);
+    border-left: 5px solid var(--ok);
+    margin-top: 10px;
+  }
+  .final .flag {
+    color: var(--ok);
+    font-weight: 600;
+    margin-bottom: 14px;
+    font-size: 14px;
+  }
+  .final .content {
+    font-size: 15.5px;
+    line-height: 1.8;
+    white-space: pre-wrap;
+    color: #333;
+  }
+
+  .continue-row {
+    margin: 18px 0;
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .loading {
+    color: white;
+    font-size: 14px;
+    margin: 18px 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-shadow: 1px 1px 2px rgba(0,0,0,0.15);
+  }
+  .spinner {
+    width: 16px;
+    height: 16px;
+    border: 3px solid rgba(255,255,255,0.4);
+    border-radius: 50%;
+    border-top-color: white;
+    animation: spin 0.9s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .error-box {
+    background: #f8d7da;
+    color: #721c24;
+    border-radius: var(--radius);
+    padding: 14px 20px;
+    font-size: 13.5px;
+    margin-bottom: 20px;
+  }
+
+  .hidden { display: none !important; }
+
+  #export-bar {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+
+  /* 附件上传 */
+  .upload-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 12px;
+    flex-wrap: wrap;
+  }
+  .upload-btn {
+    background: #f0f0f0;
+    color: #555;
+    border-radius: 8px;
+    padding: 9px 16px;
+    font-size: 13.5px;
+    cursor: pointer;
+    display: inline-block;
+    transition: background 0.15s;
+  }
+  .upload-btn:hover { background: #e6e6e6; }
+  .upload-btn input[type="file"] { display: none; }
+  .upload-hint {
+    font-size: 12px;
+    color: var(--text-light);
+  }
+
+  .url-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 10px;
+    flex-wrap: wrap;
+  }
+  .url-row input[type="text"] {
+    flex: 1;
+    min-width: 240px;
+    padding: 8px 12px;
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    font-size: 13px;
+    font-family: inherit;
+  }
+  .url-row input[type="text"]:focus { outline: none; border-color: var(--grad-start); }
+  .url-row button.small {
+    padding: 8px 16px;
+    border-radius: 8px;
+    white-space: nowrap;
+  }
+  .url-row button.small:disabled { opacity: 0.6; cursor: wait; }
+
+  #attachment-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .attachment-chip {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: #f3f0ff;
+    border: 1px solid #ddd6fe;
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 12.5px;
+    color: #5b21b6;
+  }
+  .attachment-chip img {
+    width: 22px;
+    height: 22px;
+    border-radius: 4px;
+    object-fit: cover;
+  }
+  .attachment-chip .remove-btn {
+    cursor: pointer;
+    color: #9333ea;
+    font-weight: bold;
+    padding: 0 2px;
+  }
+
+
+  /* ===== v3: 叫停 / 踢出 / 分层澄清 ===== */
+  button.danger { background: #fff; color: var(--danger); border: 1.5px solid #f1b0b7; }
+  button.danger:hover:not(:disabled) { background: #fdecee; }
+  .stop-btn {
+    margin-left: 6px; padding: 5px 14px; font-size: 12.5px; border-radius: 16px;
+    background: rgba(255,255,255,0.95); color: var(--danger);
+  }
+  .notice-box {
+    background: #e7f1ff; color: #084298; border-radius: var(--radius);
+    padding: 14px 20px; font-size: 13.5px; margin-bottom: 20px;
+  }
+  .stopped-banner {
+    background: #f8d7da; color: #721c24; border-radius: var(--radius);
+    padding: 18px 22px; margin: 18px 0; font-weight: 600;
+  }
+  .stopped-sub { font-weight: 400; font-size: 13px; margin-top: 6px; }
+  .stall-note {
+    background: #fff; border-left: 4px solid var(--warn); color: #856404;
+    padding: 10px 14px; border-radius: 6px; margin-bottom: 12px; font-size: 13.5px;
+  }
+
+  .kick-btn {
+    margin-left: auto; padding: 3px 10px; font-size: 12px; border-radius: 12px;
+    background: #fff; color: var(--danger); border: 1px solid #f1b0b7;
+  }
+  .kick-btn:hover:not(:disabled) { background: #fdecee; box-shadow: none; transform: none; }
+  .panel.excluded { opacity: 0.5; }
+  .excluded-tag {
+    margin-left: auto; font-size: 11.5px; color: var(--danger);
+    border: 1px solid #f1b0b7; border-radius: 10px; padding: 1px 8px;
+  }
+  .excluded-bar {
+    background: rgba(255,255,255,0.95); border-radius: var(--radius);
+    padding: 12px 18px; margin-bottom: 14px; font-size: 13px;
+  }
+  .ex-chip { display: inline-flex; align-items: center; gap: 6px; margin-right: 14px; color: var(--danger); }
+  .link-btn { background: none; color: var(--grad-start); padding: 0 4px; font-size: 12.5px; text-decoration: underline; }
+  .link-btn:hover:not(:disabled) { box-shadow: none; transform: none; }
+  .ex-warn { font-size: 12px; color: #b45309; margin-top: 6px; }
+  .rescored { color: #b45309; margin-left: 6px; }
+
+  .clarify-card { margin: 26px 0 10px; }
+  .round-title.dark { margin-top: 0; }
+  .clarify-summary {
+    background: rgba(255,255,255,0.95); border-radius: var(--radius);
+    padding: 12px 18px; margin-bottom: 12px; font-size: 14px; color: #444;
+  }
+  .dispute {
+    background: var(--card-bg); border-radius: var(--radius); padding: 16px 20px;
+    margin-bottom: 12px; box-shadow: var(--shadow); border-left: 5px solid #9ca3af;
+  }
+  .dispute.l-fact { border-left-color: #94a3b8; }
+  .dispute.l-reasoning { border-left-color: #1f2937; }
+  .dispute.l-definition { border-left-color: #2563eb; }
+  .dispute.l-value { border-left-color: #dc2626; }
+  .d-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+  .d-title { font-weight: 600; font-size: 14.5px; }
+  .layer-tag, .hat-tag { font-size: 11.5px; padding: 2px 9px; border-radius: 10px; }
+  .layer-tag { background: #eef2ff; color: #4338ca; }
+  .hat-tag { background: #f3f4f6; color: #374151; }
+  .d-detail { font-size: 13.5px; color: #555; margin-bottom: 6px; }
+  .d-pos { margin: 4px 0 8px; padding-left: 20px; font-size: 13px; color: #555; }
+  .evidence summary { cursor: pointer; font-size: 12.5px; color: var(--text-dim); }
+  .ev-item { font-size: 13px; margin: 8px 0; white-space: pre-wrap; color: #444; }
+  .d-result { margin-top: 10px; padding: 10px 14px; border-radius: 8px; font-size: 13.5px; }
+  .d-result.ok { background: #e8f6ec; color: #166534; }
+  .d-result.ruled { background: #eef2ff; color: #3730a3; }
+  .d-result.pending { background: #fef2f2; color: #991b1b; }
+  .opt { display: block; margin: 8px 0 0; color: #444; cursor: pointer; }
+  .ruling-text {
+    width: 100%; margin-top: 10px; padding: 8px 12px; border: 1px solid #fca5a5;
+    border-radius: 8px; font-family: inherit; font-size: 13px;
+  }
+  .clarify-card .btn-row { margin-top: 14px; display: flex; gap: 10px; flex-wrap: wrap; }
+
+  .events { color: white; font-size: 12.5px; margin: 18px 0; }
+  .events summary { cursor: pointer; opacity: 0.9; }
+  .ev-line { margin: 5px 0 0 14px; opacity: 0.9; }
+
+  ::-webkit-scrollbar { width: 7px; height: 7px; }
+  ::-webkit-scrollbar-thumb { background: #c1c1c1; border-radius: 4px; }
+
+  @media (max-width: 640px) {
+    header h1 { font-size: 1.6em; }
+    .panels { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1 data-i18n="title">🤖 多智能体圆桌</h1>
+    <p data-i18n="subtitle">并行提问 · 交叉互评 · 分歧自动打分 · 人工介入 · 分层澄清 · 随时叫停 · 仲裁收敛</p>
+    <div class="lang-row">🌐 <select id="lang-select" aria-label="Language"><option value="zh">简体中文</option><option value="en">English</option><option value="ja">日本語</option></select></div>
+    <div class="token-row">
+      <input type="password" id="access-token" data-i18n-ph="token_ph" placeholder="访问密码（如果服务端设置了ACCESS_TOKEN才需要）">
+      <button class="secondary small" id="save-token" data-i18n="save">保存</button>
+    </div>
+  </header>
+
+  <div class="card ask-box">
+    <textarea id="question" data-i18n-ph="question_ph" placeholder="输入你想让多个AI一起讨论的问题…"></textarea>
+    <div id="attachment-list"></div>
+    <div class="upload-row">
+      <label class="upload-btn">
+        <span data-i18n="add_file">📎 添加附件</span>
+        <input type="file" id="file-input" multiple accept=".png,.jpg,.jpeg,.gif,.webp,.txt,.md,.json,.csv,.log,.py,.js,.html,.css">
+      </label>
+      <span class="upload-hint" data-i18n="upload_hint">支持图片(png/jpg/gif/webp)和文本文件(txt/md/json/csv等)</span>
+    </div>
+    <div class="url-row">
+      <input type="text" id="url-input" data-i18n-ph="url_ph" placeholder="或粘贴一个网页链接（https://...），抓取正文加入讨论">
+      <button class="secondary small" id="fetch-url-btn" type="button" data-i18n="fetch_btn">🔗 抓取链接</button>
+    </div>
+    <div class="model-select-row">
+      <span class="model-select-label" data-i18n="models_label">参与讨论的模型：</span>
+      <div id="model-select-list"></div>
+    </div>
+    <div class="judge-select-row">
+      <label class="model-select-label" for="judge-select" data-i18n="judge_label">裁判：</label>
+      <select id="judge-select"></select>
+      <span class="upload-hint" id="judge-hint"></span>
+    </div>
+    <div class="ask-row">
+      <div class="settings">
+        <label><span data-i18n="max_rounds">最大轮数</span> <input type="number" id="max-rounds" value="3" min="1" max="6"></label>
+        <label><span data-i18n="human_th">介入阈值</span> <input type="number" id="human-threshold" value="6" min="0" max="10"></label>
+        <label><span data-i18n="conv_th">收敛阈值</span> <input type="number" id="converge-threshold" value="3" min="0" max="10"></label>
+      </div>
+      <button class="primary" id="start-btn" data-i18n="start">🚀 开始讨论</button>
+    </div>
+  </div>
+
+  <div id="error-slot"></div>
+  <div id="export-bar" class="hidden">
+    <button class="secondary" id="export-md" data-i18n="export_md">📄 导出为 Markdown</button>
+    <button class="secondary" id="export-json" data-i18n="export_json">🗂 导出为 JSON</button>
+    <button class="danger hidden" id="terminate-top" data-i18n="terminate_btn">⛔ 终止讨论</button>
+  </div>
+  <div id="discussion"></div>
+</div>
+
+<script>
+// ---------- 界面多语言 ----------
+// 添加新语言：复制一份 zh 的所有键翻译好，再在页面的 <select id="lang-select"> 里加一个 option 即可。
+const I18N = {
+  zh: {
+    page_title: '多智能体圆桌',
+    title: '🤖 多智能体圆桌',
+    subtitle: '并行提问 · 交叉互评 · 分歧自动打分 · 人工介入 · 分层澄清 · 随时叫停 · 仲裁收敛',
+    token_ph: '访问密码（设置了ACCESS_TOKEN才需要）',
+    save: '保存',
+    question_ph: '输入你想让多个AI一起讨论的问题…',
+    add_file: '📎 添加附件',
+    upload_hint: '支持图片(png/jpg/gif/webp)和文本文件(txt/md/json/csv等)',
+    url_ph: '或粘贴一个网页链接（https://...），抓取正文加入讨论',
+    fetch_btn: '🔗 抓取链接',
+    fetching: '抓取中...',
+    fetch_failed: '抓取失败',
+    models_label: '参与讨论的模型：',
+    judge_label: '裁判：',
+    max_rounds: '最大轮数',
+    human_th: '介入阈值',
+    conv_th: '收敛阈值',
+    start: '🚀 开始讨论',
+    export_md: '📄 导出为 Markdown',
+    export_json: '🗂 导出为 JSON',
+    terminate_btn: '⛔ 终止讨论',
+    err_unsupported: '不支持的文件类型: {name}',
+    err_read: '读取文件失败: {name}',
+    truncated_title: '内容较长，已截断保留前6000字符',
+    bad_token: '访问密码错误，请在上方输入正确密码',
+    no_keys: '未检测到已配置的API Key',
+    models_load_failed: '模型列表加载失败',
+    judge_auto: '自动（优先选未参与讨论的模型）',
+    judge_participant_warn: '⚠ 这个模型同时也是参与讨论的一方，不是完全中立的裁判',
+    judge_independent_ok: '✓ 独立于讨论之外，中立裁判',
+    judge_auto_ok: '✓ 将自动挑选一个未参与讨论的模型作为中立裁判',
+    judge_auto_warn: '⚠ 已选中全部模型参与讨论，没有多余的可以当中立裁判，将由参与者之一兼任',
+    round0: '📊 初次独立回答',
+    roundn: '💬 第 {n} 轮交叉互评',
+    kick: '🚫 踢出',
+    kick_title: '把这个模型移出后续讨论',
+    excluded_tag: '已踢出',
+    rescored: '（踢出/恢复模型后重新打分，原 {prev}）',
+    divergence: '分歧度 {score}/10',
+    restore: '恢复',
+    ex_warn: '⚠ 移出模型会让剩下的模型更容易达成一致，结论只代表仍在场的模型；导出记录里会保留这一说明。',
+    hat_phase: '{hat}阶段各模型发言',
+    ruled: '👤 人类裁定：{text}',
+    resolved_ok: '✅ 已澄清（作为共同前提）：{text}',
+    red_hat_pending: '🎩 红帽：这是价值取舍，需要你来裁定',
+    ruling_ph: '或者写你自己的裁定（填写后优先于上面的选项）',
+    unruled: '⏳ 未裁定',
+    submit_ruling: '提交裁定并继续讨论',
+    skip_ruling: '不裁定，继续讨论',
+    clarify_title: '🎩 第 {n} 次分层澄清（六顶思考帽）',
+    events_summary: '📝 操作记录（{n}）',
+    event_line: '第{r}轮后 · {text}',
+    stall_note: '⏸ 上一轮分歧没有下降，系统已自动暂停（不再自动多吵一轮）。建议先“分层澄清”定位真正的分歧。',
+    human_flag: '👤 AI意见分歧较大，需要你的判断',
+    human_ph: '写一句你的看法，会作为新增信息注入下一轮讨论（可留空）',
+    submit_feedback: '提交意见并继续讨论',
+    skip_feedback: '跳过，继续讨论',
+    clarify_btn: '🎩 分层澄清',
+    clarify_tip: '最多约 {n} 次模型调用',
+    finalize_direct: '直接仲裁',
+    continue_btn: '继续下一轮讨论',
+    finalize_btn2: '直接进入仲裁',
+    judge_independent: '（独立中立裁判）',
+    judge_participant: '（参与者兼任，注意可能存在偏见）',
+    final_excl: '本结论不含已被移出的模型：{names}',
+    final_flag: '✅ 最终结论 —— 仲裁者: {name} {tag}',
+    stopped_banner: '⛔ 讨论已终止：{reason}',
+    stopped_exportable: '已有的内容仍可导出。',
+    stopped_restart: '修改问题后可以点上方“开始讨论”重新来过。',
+    finalize_to: '进入仲裁，生成最终结论',
+    cancel_btn: '⏹ 叫停这一步',
+    cancelling: '正在叫停…',
+    req_failed: '请求失败',
+    cancelled_terminated: '已叫停并终止讨论。',
+    cancelled_rolled: '⏹ 已叫停：这一步已回滚，没有留下任何记录，你可以重新选择下一步。',
+    loading_step: 'AI们正在交叉阅读彼此的回答并修正',
+    loading_final: '裁判模型正在综合所有讨论，生成最终结论',
+    loading_clarify: '正在分层澄清：拆分歧 → 白帽/黑帽发言 → 蓝帽整理',
+    continue_label: '继续讨论',
+    kick_prompt: '把 {name} 移出后续讨论？\n可以写一句原因（留空也行，点取消=不踢）',
+    loading_kick: '正在踢出 {name}，并用剩下的模型重新打分',
+    loading_restore: '正在恢复 {name}，并重新打分',
+    loading_ruling: '正在记录你的裁定',
+    loading_ruling_step: 'AI们正在带着你的裁定进入下一轮',
+    confirm_terminate: '确定终止整个讨论吗？\n已有的内容仍可导出，但不能再继续讨论。（正在进行的模型调用会被叫停并回滚）',
+    terminate_reason_prompt: '终止原因（可留空，会写进导出记录）',
+    terminate_failed: '终止失败',
+    terminated: '讨论已终止。',
+    need_question: '请输入问题或添加附件',
+    need_model: '请至少勾选一个参与讨论的模型',
+    loading_start: '正在并行调用各模型，生成初次回答',
+    start_cancelled: '⏹ 已在第一轮叫停，什么都没有保留。你可以修改问题或模型后重新开始。',
+    export_failed: '导出失败',
+    layer_fact: '事实层', layer_reasoning: '推理层', layer_definition: '定义/前提层', layer_value: '价值取舍层',
+    hat_fact: '白帽', hat_reasoning: '黑帽', hat_definition: '裁判整理', hat_value: '红帽',
+    stop_user: '真人终止了讨论',
+    stop_cancel_start: '第一轮回答期间被叫停（可修改问题后重新开始）',
+    ev_cancel: '真人叫停了正在进行的操作，已回滚，该操作没有产生任何记录',
+    ev_exclude: '踢出 {name}；分歧度 {old} → {new}',
+    ev_exclude_reason: '踢出 {name}（原因：{reason}）；分歧度 {old} → {new}',
+    ev_restore: '恢复 {name}；分歧度 {old} → {new}',
+    ev_clarify: '第{n}次分层澄清：{total}个争议点，{resolved}个已澄清，{unresolved}个待人类裁定',
+    ev_extend: '轮数已用完，澄清后自动补1轮',
+    ev_adjudicate: '人类裁定了 {n} 个争议点',
+  },
+
+  en: {
+    page_title: 'Multi-Agent Roundtable',
+    title: '🤖 Multi-Agent Roundtable',
+    subtitle: 'Parallel answers · Cross-review · Auto divergence score · Human input · Layered clarification · Stop anytime · Arbitration',
+    token_ph: 'Access password (if ACCESS_TOKEN is set)',
+    save: 'Save',
+    question_ph: 'Enter a question for several AIs to discuss together…',
+    add_file: '📎 Add attachment',
+    upload_hint: 'Images (png/jpg/gif/webp) and text files (txt/md/json/csv, etc.)',
+    url_ph: 'Or paste a web link (https://...) to fetch its text into the discussion',
+    fetch_btn: '🔗 Fetch link',
+    fetching: 'Fetching...',
+    fetch_failed: 'Fetch failed',
+    models_label: 'Participating models:',
+    judge_label: 'Judge:',
+    max_rounds: 'Max rounds',
+    human_th: 'Human threshold',
+    conv_th: 'Converge threshold',
+    start: '🚀 Start discussion',
+    export_md: '📄 Export as Markdown',
+    export_json: '🗂 Export as JSON',
+    terminate_btn: '⛔ Terminate',
+    err_unsupported: 'Unsupported file type: {name}',
+    err_read: 'Failed to read file: {name}',
+    truncated_title: 'Long content, truncated to the first 6000 characters',
+    bad_token: 'Wrong access password. Enter the correct one above.',
+    no_keys: 'No configured API key detected',
+    models_load_failed: 'Failed to load the model list',
+    judge_auto: 'Auto (prefer a model not in the discussion)',
+    judge_participant_warn: '⚠ This model is also a participant, so it is not a fully neutral judge',
+    judge_independent_ok: '✓ Independent of the discussion — neutral judge',
+    judge_auto_ok: '✓ A model outside the discussion will be picked automatically as the neutral judge',
+    judge_auto_warn: '⚠ All models are participating, so none is left to judge neutrally; one participant will act as judge',
+    round0: '📊 Initial independent answers',
+    roundn: '💬 Round {n}: cross-review',
+    kick: '🚫 Remove',
+    kick_title: 'Remove this model from the rest of the discussion',
+    excluded_tag: 'Removed',
+    rescored: ' (rescored after removing/restoring a model; was {prev})',
+    divergence: 'Divergence {score}/10',
+    restore: 'Restore',
+    ex_warn: '⚠ Removing models makes the rest more likely to agree; the conclusion only reflects the models still in. This note is kept in the export.',
+    hat_phase: '{hat}: what each model said',
+    ruled: '👤 Human ruling: {text}',
+    resolved_ok: '✅ Clarified (now a shared premise): {text}',
+    red_hat_pending: '🎩 Red Hat: this is a value trade-off — it needs your ruling',
+    ruling_ph: 'Or write your own ruling (takes priority over the options above)',
+    unruled: '⏳ No ruling yet',
+    submit_ruling: 'Submit ruling and continue',
+    skip_ruling: 'Skip ruling, continue',
+    clarify_title: '🎩 Layered clarification #{n} (Six Thinking Hats)',
+    events_summary: '📝 Operation log ({n})',
+    event_line: 'After round {r} · {text}',
+    stall_note: '⏸ Divergence did not drop last round, so the system paused instead of arguing another round automatically. Try “Layered clarification” to pin down the real disagreement.',
+    human_flag: '👤 The AIs disagree substantially — your judgment is needed',
+    human_ph: 'Write your view; it will be injected into the next round as new information (optional)',
+    submit_feedback: 'Submit input and continue',
+    skip_feedback: 'Skip, continue',
+    clarify_btn: '🎩 Layered clarification',
+    clarify_tip: 'Up to about {n} model calls',
+    finalize_direct: 'Go to arbitration',
+    continue_btn: 'Next round',
+    finalize_btn2: 'Go to arbitration',
+    judge_independent: '(independent neutral judge)',
+    judge_participant: '(a participant also acts as judge — bias possible)',
+    final_excl: 'This conclusion excludes the removed models: {names}',
+    final_flag: '✅ Final conclusion — arbiter: {name} {tag}',
+    stopped_banner: '⛔ Discussion terminated: {reason}',
+    stopped_exportable: 'Existing content can still be exported. ',
+    stopped_restart: 'Edit the question and click “Start discussion” above to begin again.',
+    finalize_to: 'Go to arbitration and generate the final conclusion',
+    cancel_btn: '⏹ Stop this step',
+    cancelling: 'Stopping…',
+    req_failed: 'Request failed',
+    cancelled_terminated: 'Stopped and terminated the discussion.',
+    cancelled_rolled: '⏹ Stopped: this step was rolled back and left no record. You can choose the next step again.',
+    loading_step: 'The AIs are reading each other’s answers and revising',
+    loading_final: 'The judge is synthesizing the whole discussion into a final conclusion',
+    loading_clarify: 'Clarifying: splitting disagreements → White/Black Hat → Blue Hat wrap-up',
+    continue_label: 'Continuing',
+    kick_prompt: 'Remove {name} from the rest of the discussion?\nYou may give a reason (optional; Cancel = don’t remove)',
+    loading_kick: 'Removing {name} and rescoring with the remaining models',
+    loading_restore: 'Restoring {name} and rescoring',
+    loading_ruling: 'Recording your ruling',
+    loading_ruling_step: 'The AIs are starting the next round with your ruling',
+    confirm_terminate: 'Terminate the whole discussion?\nExisting content can still be exported, but the discussion cannot continue. (Any running model calls will be stopped and rolled back.)',
+    terminate_reason_prompt: 'Reason for terminating (optional, saved in the export)',
+    terminate_failed: 'Failed to terminate',
+    terminated: 'Discussion terminated.',
+    need_question: 'Enter a question or add an attachment',
+    need_model: 'Select at least one participating model',
+    loading_start: 'Calling all models in parallel for their initial answers',
+    start_cancelled: '⏹ Stopped during the first round; nothing was kept. Edit the question or models and start again.',
+    export_failed: 'Export failed',
+    layer_fact: 'Facts', layer_reasoning: 'Reasoning', layer_definition: 'Definitions / premises', layer_value: 'Value trade-offs',
+    hat_fact: 'White Hat', hat_reasoning: 'Black Hat', hat_definition: 'Judge', hat_value: 'Red Hat',
+    stop_user: 'Terminated by the human participant',
+    stop_cancel_start: 'Stopped during the first round (edit the question and start again if you like)',
+    ev_cancel: 'The human stopped the running operation; it was rolled back and left no record',
+    ev_exclude: 'Removed {name}; divergence {old} → {new}',
+    ev_exclude_reason: 'Removed {name} (reason: {reason}); divergence {old} → {new}',
+    ev_restore: 'Restored {name}; divergence {old} → {new}',
+    ev_clarify: 'Clarification #{n}: {total} disputes, {resolved} clarified, {unresolved} awaiting human ruling',
+    ev_extend: 'Rounds used up; one extra round added after clarification',
+    ev_adjudicate: 'The human ruled on {n} dispute(s)',
+  },
+
+  ja: {
+    page_title: 'マルチエージェント円卓',
+    title: '🤖 マルチエージェント円卓',
+    subtitle: '並列回答 · 相互レビュー · 相違度の自動採点 · 人間の介入 · 階層的整理 · いつでも中止 · 仲裁',
+    token_ph: 'アクセスパスワード（ACCESS_TOKEN 設定時のみ）',
+    save: '保存',
+    question_ph: '複数のAIに一緒に議論させたい質問を入力…',
+    add_file: '📎 添付ファイルを追加',
+    upload_hint: '画像(png/jpg/gif/webp)とテキストファイル(txt/md/json/csv など)に対応',
+    url_ph: 'またはウェブリンク（https://...）を貼り付けて本文を議論に追加',
+    fetch_btn: '🔗 リンクを取得',
+    fetching: '取得中...',
+    fetch_failed: '取得に失敗しました',
+    models_label: '参加モデル：',
+    judge_label: '審判：',
+    max_rounds: '最大ラウンド数',
+    human_th: '介入しきい値',
+    conv_th: '収束しきい値',
+    start: '🚀 ディスカッション開始',
+    export_md: '📄 Markdown で書き出す',
+    export_json: '🗂 JSON で書き出す',
+    terminate_btn: '⛔ ディスカッションを終了',
+    err_unsupported: '未対応のファイル形式: {name}',
+    err_read: 'ファイルの読み込みに失敗: {name}',
+    truncated_title: '内容が長いため、先頭6000文字に切り詰めました',
+    bad_token: 'アクセスパスワードが違います。上で正しいパスワードを入力してください',
+    no_keys: '設定済みのAPIキーが見つかりません',
+    models_load_failed: 'モデル一覧の読み込みに失敗しました',
+    judge_auto: '自動（議論に参加していないモデルを優先）',
+    judge_participant_warn: '⚠ このモデルは議論の参加者でもあるため、完全に中立な審判ではありません',
+    judge_independent_ok: '✓ 議論から独立した中立の審判です',
+    judge_auto_ok: '✓ 議論に参加していないモデルが自動的に中立の審判に選ばれます',
+    judge_auto_warn: '⚠ すべてのモデルが参加しているため中立の審判がいません。参加者の1つが審判を兼任します',
+    round0: '📊 最初の独立回答',
+    roundn: '💬 第{n}ラウンド：相互レビュー',
+    kick: '🚫 除外',
+    kick_title: 'このモデルを以降の議論から外す',
+    excluded_tag: '除外済み',
+    rescored: '（モデルの除外/復帰後に再採点；以前は {prev}）',
+    divergence: '相違度 {score}/10',
+    restore: '復帰',
+    ex_warn: '⚠ モデルを外すと残りのモデルが合意しやすくなり、結論は残ったモデルだけの見解になります。この注記は書き出しにも残ります。',
+    hat_phase: '{hat}：各モデルの発言',
+    ruled: '👤 人間の裁定：{text}',
+    resolved_ok: '✅ 整理済み（共通の前提として扱う）：{text}',
+    red_hat_pending: '🎩 赤い帽子：これは価値判断なので、あなたの裁定が必要です',
+    ruling_ph: 'または独自の裁定を入力（上の選択肢より優先されます）',
+    unruled: '⏳ 未裁定',
+    submit_ruling: '裁定を送信して続ける',
+    skip_ruling: '裁定せずに続ける',
+    clarify_title: '🎩 第{n}回 階層的整理（六つの帽子）',
+    events_summary: '📝 操作記録（{n}）',
+    event_line: '第{r}ラウンド後 · {text}',
+    stall_note: '⏸ 前のラウンドで相違度が下がらなかったため、自動で追加の議論をせず一時停止しました。まず「階層的整理」で本当の相違点を特定することをおすすめします。',
+    human_flag: '👤 AI同士の意見が大きく分かれています。あなたの判断が必要です',
+    human_ph: 'あなたの見解を一言（次のラウンドに新しい情報として渡されます。空欄可）',
+    submit_feedback: '意見を送信して続ける',
+    skip_feedback: 'スキップして続ける',
+    clarify_btn: '🎩 階層的整理',
+    clarify_tip: '最大でおよそ{n}回のモデル呼び出し',
+    finalize_direct: '直接仲裁',
+    continue_btn: '次のラウンドへ',
+    finalize_btn2: '仲裁に進む',
+    judge_independent: '（独立した中立の審判）',
+    judge_participant: '（参加者が審判を兼任。偏りの可能性あり）',
+    final_excl: 'この結論には除外されたモデルは含まれません：{names}',
+    final_flag: '✅ 最終結論 —— 仲裁者：{name} {tag}',
+    stopped_banner: '⛔ ディスカッションは終了しました：{reason}',
+    stopped_exportable: 'これまでの内容は書き出せます。',
+    stopped_restart: '質問を修正して、上の「ディスカッション開始」から再開できます。',
+    finalize_to: '仲裁に進み、最終結論を生成',
+    cancel_btn: '⏹ このステップを中止',
+    cancelling: '中止しています…',
+    req_failed: 'リクエストに失敗しました',
+    cancelled_terminated: '中止してディスカッションを終了しました。',
+    cancelled_rolled: '⏹ 中止しました：このステップはロールバックされ、記録は残っていません。次の操作を選び直せます。',
+    loading_step: 'AIたちが互いの回答を読み合い、修正しています',
+    loading_final: '審判モデルが議論全体をまとめ、最終結論を生成しています',
+    loading_clarify: '整理中：相違点を分解 → 白/黒の帽子の発言 → 青い帽子でまとめ',
+    continue_label: '続行中',
+    kick_prompt: '{name} を以降の議論から外しますか？\n理由を入力できます（空欄可。キャンセル＝外さない）',
+    loading_kick: '{name} を除外し、残りのモデルで再採点しています',
+    loading_restore: '{name} を復帰させ、再採点しています',
+    loading_ruling: '裁定を記録しています',
+    loading_ruling_step: 'あなたの裁定を踏まえて次のラウンドに入っています',
+    confirm_terminate: 'ディスカッション全体を終了しますか？\nこれまでの内容は書き出せますが、続行はできません。（実行中のモデル呼び出しは中止されロールバックされます）',
+    terminate_reason_prompt: '終了の理由（空欄可。書き出しに記録されます）',
+    terminate_failed: '終了に失敗しました',
+    terminated: 'ディスカッションを終了しました。',
+    need_question: '質問を入力するか、添付ファイルを追加してください',
+    need_model: '参加モデルを1つ以上選択してください',
+    loading_start: '各モデルを並列に呼び出して最初の回答を生成しています',
+    start_cancelled: '⏹ 第1ラウンドで中止しました。何も保存されていません。質問やモデルを修正してやり直せます。',
+    export_failed: '書き出しに失敗しました',
+    layer_fact: '事実レベル', layer_reasoning: '推論レベル', layer_definition: '定義・前提レベル', layer_value: '価値判断レベル',
+    hat_fact: '白い帽子', hat_reasoning: '黒い帽子', hat_definition: '審判による整理', hat_value: '赤い帽子',
+    stop_user: '人間の参加者がディスカッションを終了しました',
+    stop_cancel_start: '第1ラウンド中に中止されました（質問を修正してやり直せます）',
+    ev_cancel: '人間が実行中の操作を中止しました。ロールバックされ、記録は残っていません',
+    ev_exclude: '{name} を除外；相違度 {old} → {new}',
+    ev_exclude_reason: '{name} を除外（理由：{reason}）；相違度 {old} → {new}',
+    ev_restore: '{name} を復帰；相違度 {old} → {new}',
+    ev_clarify: '第{n}回の整理：論点{total}件、整理済み{resolved}件、人間の裁定待ち{unresolved}件',
+    ev_extend: 'ラウンド数を使い切ったため、整理後に1ラウンド追加しました',
+    ev_adjudicate: '人間が{n}件の論点を裁定しました',
+  },
+};
+
+function detectLang() {
+  try {
+    const saved = localStorage.getItem('ui_lang');
+    if (saved && I18N[saved]) return saved;
+  } catch (e) { /* 隐私模式等情况下读不到，用浏览器语言 */ }
+  const nav = (navigator.language || 'zh').toLowerCase();
+  if (nav.startsWith('ja')) return 'ja';
+  if (nav.startsWith('en')) return 'en';
+  return 'zh';
+}
+let LANG = detectLang();
+
+function t(key, vars) {
+  let s = (I18N[LANG] && I18N[LANG][key]) || I18N.zh[key] || key;
+  if (vars) s = s.replace(/\{(\w+)\}/g, (m, k) => (vars[k] !== undefined ? vars[k] : m));
+  return s;
+}
+
+function applyStaticI18n() {
+  document.documentElement.lang = LANG === 'zh' ? 'zh-CN' : LANG;
+  document.title = t('page_title');
+  document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+  document.querySelectorAll('[data-i18n-ph]').forEach(el => { el.placeholder = t(el.dataset.i18nPh); });
+  const sel = document.getElementById('lang-select');
+  if (sel) sel.value = LANG;
+}
+
+const MODEL_COLORS = ['var(--accent-1)', 'var(--accent-2)', 'var(--accent-3)', 'var(--accent-4)'];
+let modelColorMap = {};
+let sessionId = null;
+let currentState = null;
+let attachments = []; // {type, filename, media_type?, data?, text?, previewUrl?}
+
+const $ = (sel) => document.querySelector(sel);
+const discussionEl = $('#discussion');
+const errorSlot = $('#error-slot');
+
+const IMAGE_EXT = ['.png', '.jpg', '.jpeg', '.gif', '.webp'];
+const TEXT_EXT = ['.txt', '.md', '.json', '.csv', '.log', '.py', '.js', '.html', '.css'];
+
+function fileExt(filename) {
+  const i = filename.lastIndexOf('.');
+  return i >= 0 ? filename.slice(i).toLowerCase() : '';
+}
+
+function readFileAsDataURL(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+function readFileAsText(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = reject;
+    reader.readAsText(file);
+  });
+}
+
+async function handleFileSelect(fileList) {
+  for (const file of Array.from(fileList)) {
+    const ext = fileExt(file.name);
+    try {
+      if (IMAGE_EXT.includes(ext)) {
+        const dataUrl = await readFileAsDataURL(file); // data:image/png;base64,xxxx
+        const [meta, base64Data] = dataUrl.split(',');
+        const mediaType = meta.match(/data:(.*?);base64/)[1];
+        attachments.push({ type: 'image', filename: file.name, media_type: mediaType, data: base64Data, previewUrl: dataUrl });
+      } else if (TEXT_EXT.includes(ext)) {
+        const text = await readFileAsText(file);
+        attachments.push({ type: 'text', filename: file.name, text });
+      } else {
+        showError(t('err_unsupported', { name: file.name }));
+        continue;
+      }
+    } catch (e) {
+      showError(t('err_read', { name: file.name }));
+    }
+  }
+  renderAttachmentList();
+}
+
+function renderAttachmentList() {
+  const el = $('#attachment-list');
+  el.innerHTML = attachments.map((att, i) => {
+    const icon = att.type === 'image'
+      ? `<img src="${att.previewUrl}" alt="">`
+      : (att.source === 'url' ? `<span>🔗</span>` : `<span>📄</span>`);
+    const truncatedTag = att.truncated ? ` <span title="${escapeHtml(t('truncated_title'))}">✂️</span>` : '';
+    return `<span class="attachment-chip">${icon}${escapeHtml(att.filename)}${truncatedTag}<span class="remove-btn" data-idx="${i}">✕</span></span>`;
+  }).join('');
+  el.querySelectorAll('.remove-btn').forEach(btn => {
+    btn.onclick = () => {
+      attachments.splice(parseInt(btn.dataset.idx), 1);
+      renderAttachmentList();
+    };
+  });
+}
+
+$('#file-input').addEventListener('change', (e) => {
+  handleFileSelect(e.target.files);
+  e.target.value = ''; // 允许重复选择同一个文件
+});
+
+function getToken() {
+  return localStorage.getItem('access_token') || '';
+}
+
+function authHeaders(extra = {}) {
+  const token = getToken();
+  const h = { ...extra, 'X-Lang': LANG };   // 服务端按这个语言返回错误信息
+  return token ? { ...h, 'X-Access-Token': token } : h;
+}
+
+async function fetchUrlAttachment() {
+  const input = $('#url-input');
+  const url = input.value.trim();
+  if (!url) return;
+
+  const btn = $('#fetch-url-btn');
+  btn.disabled = true;
+  btn.textContent = t('fetching');
+  clearError();
+
+  try {
+    const res = await fetch('/api/fetch-url', {
+      method: 'POST',
+      headers: authHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ url })
+    });
+    if (!res.ok) {
+      const err = await res.json();
+      throw new Error(err.detail || t('fetch_failed'));
+    }
+    const data = await res.json();
+    attachments.push({
+      type: 'text',
+      filename: data.title || url,
+      text: data.text,
+      source: 'url',
+      truncated: data.truncated,
+    });
+    renderAttachmentList();
+    input.value = '';
+  } catch (e) {
+    showError(e.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = t('fetch_btn');
+  }
+}
+
+$('#fetch-url-btn').addEventListener('click', fetchUrlAttachment);
+$('#url-input').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') { e.preventDefault(); fetchUrlAttachment(); }
+});
+
+$('#access-token').value = getToken();
+$('#save-token').addEventListener('click', () => {
+  localStorage.setItem('access_token', $('#access-token').value.trim());
+  clearError();
+  loadModelList();
+});
+
+let selectedModels = new Set();
+let allModelNames = [];
+
+async function loadModelList() {
+  const el = $('#model-select-list');
+  try {
+    const res = await fetch('/api/models', { headers: authHeaders() });
+    if (res.status === 401) {
+      el.innerHTML = `<span class="model-toggle">${escapeHtml(t('bad_token'))}</span>`;
+      return;
+    }
+    const data = await res.json();
+    if (data.models.length === 0) {
+      el.innerHTML = `<span class="model-toggle">${escapeHtml(t('no_keys'))}</span>`;
+      return;
+    }
+    allModelNames = data.models;
+    assignColors(allModelNames);
+    selectedModels = new Set(allModelNames); // 默认全选
+    renderModelToggles();
+    renderJudgeOptions();
+  } catch (e) {
+    el.innerHTML = `<span class="model-toggle">${escapeHtml(t('models_load_failed'))}</span>`;
+  }
+}
+
+function renderJudgeOptions() {
+  const sel = $('#judge-select');
+  const current = sel.value; // 保留用户之前的选择（如果还有效）
+  sel.innerHTML = `<option value="">${escapeHtml(t('judge_auto'))}</option>` +
+    allModelNames.map(name => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`).join('');
+  if (allModelNames.includes(current)) sel.value = current;
+  updateJudgeHint();
+}
+
+function updateJudgeHint() {
+  const hint = $('#judge-hint');
+  const chosen = $('#judge-select').value;
+
+  if (chosen) {
+    // 用户明确指定了裁判
+    if (selectedModels.has(chosen)) {
+      hint.textContent = t('judge_participant_warn');
+      hint.className = 'warn';
+    } else {
+      hint.textContent = t('judge_independent_ok');
+      hint.className = 'ok';
+    }
+    return;
+  }
+
+  // 自动模式：看是否存在未参与讨论的候选模型
+  const hasIndependentCandidate = allModelNames.some(name => !selectedModels.has(name));
+  if (hasIndependentCandidate) {
+    hint.textContent = t('judge_auto_ok');
+    hint.className = 'ok';
+  } else {
+    hint.textContent = t('judge_auto_warn');
+    hint.className = 'warn';
+  }
+}
+
+$('#judge-select').addEventListener('change', updateJudgeHint);
+
+function renderModelToggles() {
+  const el = $('#model-select-list');
+  el.innerHTML = allModelNames.map(name => {
+    const color = modelColorMap[name] || 'var(--accent-1)';
+    const isSelected = selectedModels.has(name);
+    return `<span class="model-toggle${isSelected ? ' selected' : ''}" data-name="${escapeHtml(name)}" style="${isSelected ? `background:${color}` : ''}"><span class="dot"></span>${escapeHtml(name)}</span>`;
+  }).join('');
+  el.querySelectorAll('.model-toggle[data-name]').forEach(chip => {
+    chip.onclick = () => {
+      const name = chip.dataset.name;
+      if (selectedModels.has(name)) {
+        if (selectedModels.size === 1) return; // 至少保留一个模型
+        selectedModels.delete(name);
+      } else {
+        selectedModels.add(name);
+      }
+      renderModelToggles();
+      updateJudgeHint();
+    };
+  });
+}
+
+function assignColors(modelNames) {
+  modelNames.forEach((name, i) => {
+    if (!modelColorMap[name]) {
+      modelColorMap[name] = MODEL_COLORS[i % MODEL_COLORS.length];
+    }
+  });
+}
+
+function gaugeColor(score) {
+  if (score <= 3) return 'var(--ok)';
+  if (score <= 6) return 'var(--warn)';
+  return 'var(--danger)';
+}
+
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str ?? '';
+  // innerHTML 不转义引号，而结果也会用在 value="..." 等属性里，必须补上，否则可被注入脚本
+  return div.innerHTML.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+function showError(msg) {
+  errorSlot.innerHTML = `<div class="error-box">${escapeHtml(msg)}</div>`;
+}
+function showNotice(msg) {
+  errorSlot.innerHTML = `<div class="notice-box">${escapeHtml(msg)}</div>`;
+}
+function clearError() { errorSlot.innerHTML = ''; }
+
+function newSessionId() {
+  if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+  // 非安全上下文（比如局域网http访问）没有 randomUUID，手工生成一个v4格式的
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+    const r = Math.random() * 16 | 0;
+    return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
+  });
+}
+
+const LIVE_STATUSES = ['in_progress', 'awaiting_human', 'awaiting_adjudication', 'ready_to_finalize'];
+const LAYER_CLASS = { fact: 'l-fact', reasoning: 'l-reasoning', definition: 'l-definition', value: 'l-value' };
+
+function renderRound(roundIdx, answers, divergence, state) {
+  const label = roundIdx === 0 ? t('round0') : t('roundn', { n: roundIdx });
+  const isLatest = roundIdx === state.rounds.length - 1;
+  const canKick = isLatest && LIVE_STATUSES.includes(state.status) && state.active_models.length > 2;
+  const panels = Object.entries(answers).map(([name, content]) => {
+    const color = modelColorMap[name] || 'var(--accent-1)';
+    const initial = name.charAt(0);
+    const isExcluded = name in state.excluded;
+    const kickBtn = canKick && !isExcluded
+      ? `<button class="kick-btn action-btn" data-kick="${escapeHtml(name)}" title="${escapeHtml(t('kick_title'))}">${escapeHtml(t('kick'))}</button>` : '';
+    const tag = isExcluded ? `<span class="excluded-tag">${escapeHtml(t('excluded_tag'))}</span>` : '';
+    return `
+    <div class="panel${isExcluded ? ' excluded' : ''}" style="border-top-color:${color}">
+      <div class="model-head">
+        <span class="avatar" style="background:${color}">${escapeHtml(initial)}</span>
+        <span class="model-name">${escapeHtml(name)}</span>${tag}${kickBtn}
+      </div>
+      <div class="content">${escapeHtml(content)}</div>
+    </div>`;
+  }).join('');
+
+  const rescored = divergence && divergence.rescored
+    ? `<span class="rescored">${escapeHtml(t('rescored', { prev: divergence.previous_score }))}</span>` : '';
+  const divergenceHtml = divergence ? `
+    <div class="divergence-card">
+      <span>${escapeHtml(t('divergence', { score: divergence.score }))}</span>
+      <div class="gauge"><div class="gauge-fill" style="width:${divergence.score * 10}%; background:${gaugeColor(divergence.score)}"></div></div>
+      <span>${escapeHtml(divergence.summary || '')}${rescored}</span>
+    </div>
+  ` : '';
+
+  return `
+    <div class="round">
+      <div class="round-title">${label}</div>
+      <div class="panels">${panels}</div>
+      ${divergenceHtml}
+    </div>
+  `;
+}
+
+function renderExcludedBar(state) {
+  const entries = Object.entries(state.excluded || {});
+  if (!entries.length) return '';
+  const canRestore = LIVE_STATUSES.includes(state.status);
+  const chips = entries.map(([name, reason]) => `
+    <span class="ex-chip">🚫 ${escapeHtml(name)}${reason ? ` (${escapeHtml(reason)})` : ''}
+      ${canRestore ? `<button class="link-btn action-btn" data-restore="${escapeHtml(name)}">${escapeHtml(t('restore'))}</button>` : ''}</span>`).join('');
+  return `<div class="excluded-bar">${chips}
+    <div class="ex-warn">${escapeHtml(t('ex_warn'))}</div></div>`;
+}
+
+function renderClarification(state) {
+  const c = state.clarification;
+  if (!c) return '';
+  const editable = state.status === 'awaiting_adjudication';
+  const cards = c.disputes.map(d => {
+    const positions = Object.entries(d.positions).map(([n, t]) =>
+      `<li><b>${escapeHtml(n)}</b>：${escapeHtml(t)}</li>`).join('');
+    const evidence = Object.keys(d.evidence).length ? `
+      <details class="evidence"><summary>${escapeHtml(t('hat_phase', { hat: t('hat_' + d.layer) }))}</summary>
+        ${Object.entries(d.evidence).map(([n, t]) => `<div class="ev-item"><b>${escapeHtml(n)}</b><div>${escapeHtml(t)}</div></div>`).join('')}
+      </details>` : '';
+    let result;
+    if (d.ruling) {
+      result = `<div class="d-result ruled">${escapeHtml(t('ruled', { text: d.ruling }))}</div>`;
+    } else if (d.resolved) {
+      result = `<div class="d-result ok">${escapeHtml(t('resolved_ok', { text: d.resolution }))}</div>`;
+    } else if (editable) {
+      const opts = d.options.map((o, i) => `
+        <label class="opt"><input type="radio" name="ruling-${d.id}" value="${escapeHtml(o)}"> ${escapeHtml(o)}</label>`).join('');
+      result = `<div class="d-result pending">${escapeHtml(t('red_hat_pending'))}
+        ${opts}
+        <input type="text" class="ruling-text" id="ruling-text-${d.id}" placeholder="${escapeHtml(t('ruling_ph'))}">
+      </div>`;
+    } else {
+      result = `<div class="d-result pending">${escapeHtml(t('unruled'))}</div>`;
+    }
+    return `
+      <div class="dispute ${LAYER_CLASS[d.layer] || ''}">
+        <div class="d-head"><span class="d-title">${escapeHtml(d.title)}</span>
+          <span class="layer-tag">${escapeHtml(t('layer_' + d.layer))}</span><span class="hat-tag">${escapeHtml(t('hat_' + d.layer))}</span></div>
+        <div class="d-detail">${escapeHtml(d.detail)}</div>
+        <ul class="d-pos">${positions}</ul>
+        ${evidence}
+        ${result}
+      </div>`;
+  }).join('');
+
+  const submit = editable ? `
+    <div class="btn-row">
+      <button class="primary action-btn" id="submit-ruling">${escapeHtml(t('submit_ruling'))}</button>
+      <button class="secondary action-btn" id="skip-ruling">${escapeHtml(t('skip_ruling'))}</button>
+      ${terminateBtnHtml()}
+    </div>` : '';
+
+  return `
+    <div class="clarify-card">
+      <div class="round-title dark">${escapeHtml(t('clarify_title', { n: c.index }))}</div>
+      <div class="clarify-summary">${escapeHtml(c.summary || '')}</div>
+      ${cards || ''}
+      ${submit}
+    </div>`;
+}
+
+function terminateBtnHtml() {
+  return `<button class="danger action-btn" data-terminate="1">${escapeHtml(t('terminate_btn'))}</button>`;
+}
+
+function formatEvent(e) {
+  const d = e.data || {};
+  switch (e.type) {
+    case 'cancel': return t('ev_cancel');
+    case 'exclude': return t(d.reason ? 'ev_exclude_reason' : 'ev_exclude', d);
+    case 'restore': return t('ev_restore', d);
+    case 'clarify': return t('ev_clarify', d);
+    case 'extend': return t('ev_extend');
+    case 'adjudicate': return t('ev_adjudicate', d);
+    case 'terminate': return d.reason || t('stop_user');
+    default: return e.text || '';
+  }
+}
+
+function renderEvents(state) {
+  if (!state.events || !state.events.length) return '';
+  return `<details class="events"><summary>${escapeHtml(t('events_summary', { n: state.events.length }))}</summary>
+    ${state.events.map(e => `<div class="ev-line">${escapeHtml(t('event_line', { r: e.after_round, text: formatEvent(e) }))}</div>`).join('')}</details>`;
+}
+
+function renderHumanBox(state) {
+  const stalled = state.stalled
+    ? `<div class="stall-note">${escapeHtml(t('stall_note'))}</div>` : '';
+  const calls = 2 + 4 * state.active_models.length;
+  return `
+    <div class="human-panel" id="human-box">
+      <div class="flag">${escapeHtml(t('human_flag'))}</div>
+      ${stalled}
+      <textarea id="human-input" placeholder="${escapeHtml(t('human_ph'))}"></textarea>
+      <div class="btn-row">
+        <button class="primary action-btn" id="submit-feedback">${escapeHtml(t('submit_feedback'))}</button>
+        <button class="secondary action-btn" id="skip-feedback">${escapeHtml(t('skip_feedback'))}</button>
+        <button class="secondary action-btn" id="clarify-btn" title="${escapeHtml(t('clarify_tip', { n: calls }))}">${escapeHtml(t('clarify_btn'))}</button>
+        <button class="secondary action-btn" id="finalize-btn">${escapeHtml(t('finalize_direct'))}</button>
+        ${terminateBtnHtml()}
+      </div>
+    </div>`;
+}
+
+function renderContinueRow(state) {
+  const calls = 2 + 4 * state.active_models.length;
+  return `
+    <div class="continue-row">
+      <button class="primary action-btn" id="continue-btn">${escapeHtml(t('continue_btn'))}</button>
+      <button class="secondary action-btn" id="clarify-btn" title="${escapeHtml(t('clarify_tip', { n: calls }))}">${escapeHtml(t('clarify_btn'))}</button>
+      <button class="secondary action-btn" id="finalize-btn">${escapeHtml(t('finalize_btn2'))}</button>
+      ${terminateBtnHtml()}
+    </div>`;
+}
+
+function renderFinal(state) {
+  const judgeTag = state.judge_is_independent
+    ? `<span style="color:var(--ok);font-weight:600;">${escapeHtml(t('judge_independent'))}</span>`
+    : `<span style="color:#b45309;font-weight:600;">${escapeHtml(t('judge_participant'))}</span>`;
+  const exNote = Object.keys(state.excluded || {}).length
+    ? `<div class="ex-warn">${escapeHtml(t('final_excl', { names: Object.keys(state.excluded).join(', ') }))}</div>` : '';
+  return `
+    <div class="final">
+      <div class="flag">${escapeHtml(t('final_flag', { name: state.judge_name, tag: '' }))}${judgeTag}</div>
+      ${exNote}
+      <div class="content">${escapeHtml(state.final_answer)}</div>
+    </div>
+  `;
+}
+
+function renderStopped(state) {
+  const reason = state.stop_reason || t(state.stop_kind === 'cancel_start' ? 'stop_cancel_start' : 'stop_user');
+  return `<div class="stopped-banner">${escapeHtml(t('stopped_banner', { reason }))}
+    <div class="stopped-sub">${state.rounds.length ? escapeHtml(t('stopped_exportable')) : ''}${escapeHtml(t('stopped_restart'))}</div></div>`;
+}
+
+function renderState(state) {
+  assignColors(state.models);
+  let html = renderExcludedBar(state);
+  state.rounds.forEach((answers, i) => {
+    html += renderRound(i, answers, state.divergence_history[i], state);
+  });
+  html += renderClarification(state);
+
+  if (state.status === 'awaiting_human') {
+    html += renderHumanBox(state);
+  } else if (state.status === 'in_progress') {
+    html += renderContinueRow(state);
+  } else if (state.status === 'ready_to_finalize') {
+    html += `<div class="continue-row">
+      <button class="primary action-btn" id="finalize-btn">${escapeHtml(t('finalize_to'))}</button>
+      <button class="secondary action-btn" id="clarify-btn">${escapeHtml(t('clarify_btn'))}</button>
+      ${terminateBtnHtml()}</div>`;
+  } else if (state.status === 'done') {
+    html += renderFinal(state);
+  } else if (state.status === 'stopped') {
+    html += renderStopped(state);
+  }
+  html += renderEvents(state);
+
+  discussionEl.innerHTML = html;
+  bindDynamicHandlers();
+  updateBar(state);
+}
+
+function updateBar(state) {
+  const hasContent = state.rounds.length > 0;
+  $('#export-bar').classList.toggle('hidden', !hasContent && state.status !== 'stopped');
+  $('#terminate-top').classList.toggle('hidden', !LIVE_STATUSES.includes(state.status) && !busyOp);
+}
+
+// ---------- 统一的操作执行：加载中显示“叫停”，被叫停/出错都不丢当前状态 ----------
+
+let busyOp = false;
+
+function setActionsDisabled(disabled) {
+  discussionEl.querySelectorAll('.action-btn, textarea, .ruling-text, input[type=radio]').forEach(el => { el.disabled = disabled; });
+}
+
+function showLoading(text) {
+  removeLoading();
+  discussionEl.insertAdjacentHTML('beforeend', `
+    <div class="loading" id="loading-indicator"><span class="spinner"></span>${escapeHtml(text)}
+      <button class="stop-btn" id="cancel-btn">${escapeHtml(t('cancel_btn'))}</button></div>`);
+  $('#cancel-btn').onclick = cancelCurrent;
+}
+function removeLoading() {
+  const li = $('#loading-indicator');
+  if (li) li.remove();
+}
+
+async function cancelCurrent() {
+  if (!sessionId) return;
+  const btn = $('#cancel-btn');
+  if (btn) { btn.disabled = true; btn.textContent = t('cancelling'); }
+  try {
+    await fetch(`/api/session/${sessionId}/cancel`, { method: 'POST', headers: authHeaders() });
+  } catch (e) { /* 原请求会返回结果，这里不用处理 */ }
+}
+
+async function runOp(label, path, body) {
+  if (busyOp) return;
+  busyOp = true;
+  clearError();
+  setActionsDisabled(true);
+  showLoading(label);
+  updateBar(currentState || { rounds: [], status: 'in_progress' });
+  try {
+    const res = await fetch(`/api/session/${sessionId}/${path}`, {
+      method: 'POST',
+      headers: authHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify(body || {})
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.detail || t('req_failed'));
+    const cancelled = data.cancelled;
+    currentState = data;
+    busyOp = false;
+    renderState(data);
+    if (cancelled) showNotice(data.status === 'stopped' ? t('cancelled_terminated') : t('cancelled_rolled'));
+  } catch (e) {
+    busyOp = false;
+    if (currentState) renderState(currentState);  // 恢复按钮，别让界面卡死
+    showError(e.message);
+  } finally {
+    busyOp = false;
+  }
+}
+
+function bindDynamicHandlers() {
+  const on = (sel, fn) => { const el = $(sel); if (el) el.onclick = fn; };
+  on('#submit-feedback', () => runOp(t('loading_step'), 'step', { human_feedback: $('#human-input').value.trim() || null }));
+  on('#skip-feedback', () => runOp(t('loading_step'), 'step', {}));
+  on('#continue-btn', () => runOp(t('loading_step'), 'step', {}));
+  on('#finalize-btn', () => runOp(t('loading_final'), 'finalize'));
+  on('#clarify-btn', () => runOp(t('loading_clarify'), 'clarify'));
+  on('#skip-ruling', async () => {
+    await runOp(t('continue_label'), 'adjudicate', { rulings: {} });
+    if (currentState && currentState.status === 'in_progress') await runOp(t('loading_step'), 'step', {});
+  });
+  on('#submit-ruling', submitRulings);
+
+  discussionEl.querySelectorAll('[data-kick]').forEach(btn => {
+    btn.onclick = () => {
+      const name = btn.dataset.kick;
+      const reason = window.prompt(t('kick_prompt', { name }), '');
+      if (reason === null) return;
+      runOp(t('loading_kick', { name }), 'exclude', { model: name, reason: reason.trim() });
+    };
+  });
+  discussionEl.querySelectorAll('[data-restore]').forEach(btn => {
+    btn.onclick = () => runOp(t('loading_restore', { name: btn.dataset.restore }), 'restore', { model: btn.dataset.restore });
+  });
+  discussionEl.querySelectorAll('[data-terminate]').forEach(btn => { btn.onclick = terminateDiscussion; });
+}
+
+async function submitRulings() {
+  const rulings = {};
+  (currentState.clarification?.disputes || []).forEach(d => {
+    if (d.resolved) return;
+    const text = ($(`#ruling-text-${d.id}`)?.value || '').trim();
+    const picked = document.querySelector(`input[name="ruling-${d.id}"]:checked`);
+    const v = text || (picked ? picked.value : '');
+    if (v) rulings[d.id] = v;
+  });
+  await runOp(t('loading_ruling'), 'adjudicate', { rulings });
+  if (currentState && currentState.status === 'in_progress') {
+    await runOp(t('loading_ruling_step'), 'step', {});
+  }
+}
+
+async function terminateDiscussion() {
+  if (!sessionId) return;
+  if (!window.confirm(t('confirm_terminate'))) return;
+  const reason = window.prompt(t('terminate_reason_prompt'), '') ;
+  if (reason === null) return;
+  try {
+    const res = await fetch(`/api/session/${sessionId}/terminate`, {
+      method: 'POST', headers: authHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ reason: reason.trim() })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.detail || t('terminate_failed'));
+    currentState = data;
+    busyOp = false;
+    renderState(data);
+    showNotice(t('terminated'));
+  } catch (e) {
+    showError(e.message);
+  }
+}
+
+async function startSession() {
+  if (busyOp) return;
+  const question = $('#question').value.trim();
+  if (!question && attachments.length === 0) { showError(t('need_question')); return; }
+  if (selectedModels.size === 0) { showError(t('need_model')); return; }
+  clearError();
+  discussionEl.innerHTML = '';
+  currentState = null;
+  sessionId = newSessionId();     // 由前端生成，这样第一轮进行中也能叫停
+  busyOp = true;
+  showLoading(t('loading_start'));
+  $('#start-btn').disabled = true;
+  $('#terminate-top').classList.add('hidden');
+
+  try {
+    const res = await fetch('/api/session', {
+      method: 'POST',
+      headers: authHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({
+        session_id: sessionId,
+        language: LANG,
+        question,
+        max_rounds: parseInt($('#max-rounds').value) || 3,
+        human_threshold: parseInt($('#human-threshold').value) || 6,
+        converge_threshold: parseInt($('#converge-threshold').value) || 3,
+        attachments: attachments.map(a => a.type === 'image'
+          ? { type: 'image', filename: a.filename, media_type: a.media_type, data: a.data }
+          : { type: 'text', filename: a.filename, text: a.text }),
+        selected_models: Array.from(selectedModels),
+        judge_model: $('#judge-select').value || null,
+      })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.detail || t('req_failed'));
+    currentState = data;
+    busyOp = false;
+    renderState(data);
+    if (data.cancelled) {
+      showNotice(t('start_cancelled'));
+      sessionId = null;
+      discussionEl.innerHTML = '';
+      $('#export-bar').classList.add('hidden');
+    } else {
+      attachments = [];
+      renderAttachmentList();
+    }
+  } catch (e) {
+    removeLoading();
+    showError(e.message);
+  } finally {
+    busyOp = false;
+    $('#start-btn').disabled = false;
+  }
+}
+
+async function exportSession(format) {
+  if (!sessionId) return;
+  try {
+    const res = await fetch(`/api/session/${sessionId}/export?format=${format}&lang=${LANG}`, { headers: authHeaders() });
+    if (!res.ok) throw new Error(t('export_failed'));
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `discussion_${sessionId.slice(0, 8)}.${format === 'json' ? 'json' : 'md'}`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  } catch (e) {
+    showError(e.message);
+  }
+}
+
+$('#start-btn').addEventListener('click', startSession);
+$('#export-md').addEventListener('click', () => exportSession('md'));
+$('#export-json').addEventListener('click', () => exportSession('json'));
+$('#terminate-top').addEventListener('click', terminateDiscussion);
+function setLang(l) {
+  if (!I18N[l]) return;
+  LANG = l;
+  try { localStorage.setItem('ui_lang', l); } catch (e) { /* 存不了也没关系，只是下次不记得 */ }
+  applyStaticI18n();
+  if (allModelNames.length) { renderJudgeOptions(); } else { updateJudgeHint(); }
+  renderAttachmentList();
+  if (currentState && !busyOp) {
+    const draft = $('#human-input') ? $('#human-input').value : '';   // 重绘会丢掉输入框，先存一下
+    renderState(currentState);
+    if (draft && $('#human-input')) $('#human-input').value = draft;
+  }
+  clearError();
+}
+$('#lang-select').addEventListener('change', (e) => setLang(e.target.value));
+applyStaticI18n();
+loadModelList();
+</script>
+</body>
+</html>

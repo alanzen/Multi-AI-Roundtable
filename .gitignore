@@ -1,0 +1,29 @@
+# 密钥与本地配置（绝不能提交）
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+.pytest_cache/
+
+# 本地生成的讨论记录、报告和日志
+discussion_*.md
+discussion_*.json
+result*.md
+report.md
+exports/
+uploads/
+*.log
+
+# 编辑器和系统文件
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
