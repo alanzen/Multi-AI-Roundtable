@@ -1,5 +1,7 @@
 # 多AI协作讨论 (Multi-AI Roundtable)
 
+简体中文 | [English](README.en.md)
+
 让多个 AI 模型并行回答同一个问题，互相评审，由裁判模型给分歧打分；分歧过大时交给人来判断，收敛后输出最终仲裁结论。
 
 - **7 个模型可选**：ChatGPT、DeepSeek、通义千问、Claude、Kimi、智谱GLM、Gemini，配了几个用几个
